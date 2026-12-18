@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* NexusAgent: cool paper and ink; each agent has its own colour. */
+:root {
+  --paper: #f2f1f6;
+  --surface: #ffffff;
+  --ink: #17151f;
+  --muted: #625e70;
+  --rule: #dedbe7;
+  --soft: #e9e7f0;
+  --planner: #4b3bd1;
+  --researcher: #0b7a75;
+  --coder: #a15c00;
+  --reviewer: #b0175a;
+  --error: #c0262d;
+  --ok: #1f7a3a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121118;
+    --surface: #1b1a23;
+    --ink: #ecebf2;
+    --muted: #a19db0;
+    --rule: #2e2c3a;
+    --soft: #24222e;
+    --planner: #9d92ff;
+    --researcher: #4fd1c5;
+    --coder: #f0a84a;
+    --reviewer: #f472b6;
+    --error: #ff8a80;
+    --ok: #6fd38b;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-soft: var(--soft);
+  --color-planner: var(--planner);
+  --color-researcher: var(--researcher);
+  --color-coder: var(--coder);
+  --color-reviewer: var(--reviewer);
+  --color-error: var(--error);
+  --color-ok: var(--ok);
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+body {
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 2px solid var(--planner);
+  outline-offset: 2px;
+}
+
+/* Prose from the agents */
+.prose-agent p { margin: 0.55em 0; }
+.prose-agent p:first-child { margin-top: 0; }
+.prose-agent ul, .prose-agent ol { margin: 0.5em 0; padding-left: 1.3em; }
+.prose-agent ul { list-style: disc; }
+.prose-agent ol { list-style: decimal; }
+.prose-agent li { margin: 0.2em 0; }
+.prose-agent h3, .prose-agent h4 { font-weight: 700; margin: 0.9em 0 0.3em; }
+.prose-agent code { font-family: var(--font-mono); font-size: 0.88em; background: var(--soft); padding: 0.1em 0.35em; border-radius: 4px; }
+.prose-agent a { text-decoration: underline; text-underline-offset: 3px; }
+.prose-agent table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.92em; }
+.prose-agent th, .prose-agent td { border: 1px solid var(--rule); padding: 0.3em 0.6em; text-align: left; }
+
+/* The relay: the active station breathes in its agent's colour */
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 45%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 0%, transparent); }
+}
+.station-working { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.caret::after { content: "▍"; margin-left: 1px; animation: caret 1s steps(1) infinite; color: var(--c, var(--muted)); }
+@media (prefers-reduced-motion: reduce) {
+  .station-working, .caret::after { animation: none; }
+}

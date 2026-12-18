@@ -1,35 +1,71 @@
-version: '3.8'
-
+# docker compose up --build -d
+#   Web app:  http://localhost:3000
+#   API:      http://localhost:8000  (docs at /docs)
 services:
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Runs the Coder agent's Python. It sits on an internal network with no route
+  # to the internet, as an unprivileged user, on a read-only filesystem.
+  sandbox:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.sandbox
+    networks: [sandbox]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 768m
+    cpus: 1.0
+    restart: unless-stopped
 
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    volumes:
-      - ./backend:/app
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379
+      SANDBOX_URL: http://sandbox:8080
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
       - "8000:8000"
-    environment:
-      - REDIS_URL=redis://redis:6379
+    networks: [default, sandbox]
     depends_on:
-      - redis
-    restart: always
+      redis:
+        condition: service_healthy
+      sandbox:
+        condition: service_started
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
     ports:
       - "3000:3000"
-    environment:
-      - PORT=3000
     depends_on:
       - backend
-    restart: always
+    restart: unless-stopped
+
+networks:
+  default:
+  sandbox:
+    internal: true
+
+volumes:
+  redis-data:
