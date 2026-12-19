@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 import { Logo } from "@/components/bits";
-import { CrewRelay } from "@/components/CrewRelay";
+import { DemoRelay } from "@/components/DemoRelay";
 import { API_URL, BROWSER_MODE, workspaceHref } from "@/lib/config";
 import { createLocalWorkspace } from "@/lib/local/connection";
 import { type Recent, forgetWorkspace, getName, recentWorkspaces, setName } from "@/lib/storage";
@@ -83,7 +83,7 @@ export default function Home() {
             the research, the code it runs, and the final answer.
           </p>
           <div className="mt-10 max-w-xl rounded-2xl border border-rule bg-surface px-5 py-6">
-            <CrewRelay />
+            <DemoRelay />
           </div>
           {BROWSER_MODE && (
             <p className="mt-6 max-w-xl text-[14.5px] leading-relaxed text-muted">

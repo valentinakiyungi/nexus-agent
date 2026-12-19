@@ -23,6 +23,7 @@ export type LiveRun = {
   review: string;
   error?: string;
   durationMs?: number;
+  startedAt: number;
 };
 
 export type State = {
@@ -49,7 +50,7 @@ const idleAgents = (): Record<AgentKey, AgentState> => ({ planner: "idle", resea
 
 function applyRun(run: LiveRun | undefined, ev: RunEvent): LiveRun | undefined {
   if (ev.type === "run_started") {
-    return { id: ev.run.id, goal: ev.run.goal, startedBy: ev.run.started_by, status: "running", agents: idleAgents(), steps: [], review: "" };
+    return { id: ev.run.id, goal: ev.run.goal, startedBy: ev.run.started_by, status: "running", agents: idleAgents(), steps: [], review: "", startedAt: (ev.run.created_at || Date.now() / 1000) * 1000 };
   }
   if (!run || run.id !== ev.run_id) return run;
   const r: LiveRun = { ...run, agents: { ...run.agents }, steps: run.steps.map((s) => ({ ...s, attempts: [...s.attempts] })) };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Copy, CornerDownRight } from "lucide-react";
 import type { Message } from "@/lib/protocol";
 import { AGENT_COLOR, Avatar, CodeRun } from "./bits";
 import { Markdown } from "./Markdown";
@@ -44,11 +45,39 @@ function HowItWorked({ run }: { run: NonNullable<Message["run"]> }) {
   );
 }
 
-export function MessageList({ messages, youId }: { messages: Message[]; youId?: string }) {
+const actionCls =
+  "inline-flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1 text-[13px] font-semibold text-muted hover:border-ink/30 hover:text-ink";
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      className={actionCls}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+        } catch {
+          /* clipboard blocked: nothing useful to show */
+        }
+      }}
+    >
+      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+      {copied ? "Copied" : "Copy answer"}
+    </button>
+  );
+}
+
+export function MessageList({ messages, youId, onFollowUp }: { messages: Message[]; youId?: string; onFollowUp?: () => void }) {
   return (
     <ol className="space-y-5" aria-label="Conversation">
-      {messages.map((m) => {
+      {messages.map((m, i) => {
         const a = m.author;
+        const prev = messages[i - 1];
+        // Consecutive messages from one person within 5 minutes read as one block.
+        const continued =
+          a.kind === "human" && prev?.author.kind === "human" && prev.author.member_id === a.member_id && m.created_at - prev.created_at < 300;
         if (a.kind === "system") {
           return (
             <li key={m.id} className="rounded-lg border border-dashed border-rule px-4 py-2.5 text-[14px] text-muted">
@@ -81,11 +110,27 @@ export function MessageList({ messages, youId }: { messages: Message[]; youId?: 
               <div className="text-[15px] leading-relaxed">
                 <Markdown text={m.text} />
               </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <CopyButton text={m.text} />
+                {onFollowUp && (
+                  <button onClick={onFollowUp} className={actionCls}>
+                    <CornerDownRight size={14} aria-hidden="true" />
+                    Ask a follow-up
+                  </button>
+                )}
+              </div>
               {m.run && m.run.steps.length > 0 && <HowItWorked run={m.run} />}
             </li>
           );
         }
         const mine = a.member_id === youId;
+        if (continued) {
+          return (
+            <li key={m.id} className="!mt-1.5 pl-10 text-[15px] leading-relaxed break-words">
+              <Markdown text={m.text} />
+            </li>
+          );
+        }
         return (
           <li key={m.id} className="flex gap-3">
             <Avatar name={a.name} color={a.color} />
